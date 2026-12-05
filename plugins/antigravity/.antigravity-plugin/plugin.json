@@ -1,0 +1,34 @@
+{
+  "name": "seedance-director-studio",
+  "displayName": "Seedance Director Studio",
+  "version": "0.1.0",
+  "description": "End-to-end Seedance 2.0 & 2.5 screenplay-to-shot-by-shot directing, Antigravity native media handoff, external media generation, NLE video editing, pluggable DAW mixing, and custom .sdworkflow.yaml orchestration.",
+  "author": "Seedance Director Studio",
+  "mcpConfig": "./mcp_config.json",
+  "workspaceMcpConfig": "../../.agents/mcp_config.json",
+  "tools": "./antigravity-tools.json",
+  "skills": [
+    "../../.agents/skills/seedance-director"
+  ],
+  "agents": [
+    "./agents/seedance-director.md"
+  ],
+  "rules": [
+    "./rules/seedance-best-practices.md"
+  ],
+  "hooks": "./hooks/hooks.json",
+  "nativeMediaBridge": {
+    "providerId": "antigravity-native",
+    "ingestEndpoint": "/api/assets/ingest",
+    "modes": [
+      "antigravity-mcp-proxy",
+      "antigravity-tool-handoff",
+      "antigravity-env-hook"
+    ],
+    "nativeTools": [
+      "generate_image",
+      "generate_video",
+      "generate_audio"
+    ]
+  }
+}

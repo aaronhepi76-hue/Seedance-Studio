@@ -1,0 +1,104 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: seedance-2-0-director
+  name: Seedance 2.0 Director (4–15s / Native 4K)
+  version: 1.0.0
+  author: Seedance Director Studio
+  description: >-
+    Compiles sequential Shot 1..N prompts for Seedance 2.0 (4–15s, <=15 refs, optional native
+    10-bit 4K), runs pre-flight linting, and renders clips.
+  tags:
+    - seedance-2.0
+    - director
+    - 4k
+    - video
+  builtIn: true
+  compatibleModels:
+    - seedance-2.0
+    - seedance-2.0-fast
+    - seedance-2.0-mini
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+  - media:generate_video
+inputs:
+  type: object
+  properties:
+    provider:
+      type: string
+      default: local-deterministic
+    resolution:
+      type: string
+      enum:
+        - 480p
+        - 720p
+        - 1080p
+        - 4k
+      default: 1080p
+    maxBudgetUsd:
+      type: number
+      default: 25
+skills: []
+bestPracticeRules:
+  - "Seedance 2.0 (dreamina-seedance-2-0-260128) supports 4-15s clips at fixed 24fps, <=15 total refs (<=9 images, <=3 videos, <=3 audios), and native 10-bit 4K on 2.0 Standard."
+  - "Format multi-beat Seedance 2.0 prompts using sequential Shot 1: / Shot 2: markers rather than 2.5 timecoded brackets."
+  - "Never enable Draft Mode (draft: true) or audio-only reference on Seedance 2.0; both require Seedance 2.5."
+  - "Use positive visual phrasing only (no visual negative-prompt boomerang); explicit audio/text suppressions ((No music), No BGM, No subtitles, no watermark) are allowed."
+  - "Always run validate_seedance_shot before submitting paid video generation jobs."
+steps:
+  - id: load_project
+    name: Load Project
+    type: builtin_tool
+    tool: get_project_state
+    with:
+      projectId: "{{projectId}}"
+      includeShots: true
+  - id: compile_20_shots
+    name: Compile Seedance 2.0 Shot Prompts
+    type: parallel_map
+    dependsOn:
+      - load_project
+    items: "{{steps.load_project.output.project.shots}}"
+    step:
+      id: compile_single_20
+      type: builtin_tool
+      tool: compile_seedance_prompt
+      with:
+        projectId: "{{projectId}}"
+        shotId: "{{item.shotId}}"
+        modelProfileId: seedance-2.0
+  - id: lint_20_shots
+    name: Pre-Flight Lint Seedance 2.0 Shots
+    type: parallel_map
+    dependsOn:
+      - compile_20_shots
+    items: "{{steps.load_project.output.project.shots}}"
+    step:
+      id: lint_single_20
+      type: builtin_tool
+      tool: validate_seedance_shot
+      with:
+        projectId: "{{projectId}}"
+        shotId: "{{item.shotId}}"
+        modelProfileId: seedance-2.0
+  - id: render_20_clips
+    name: Render Seedance 2.0 Video Clips
+    type: media_generate
+    dependsOn:
+      - lint_20_shots
+    mediaKind: video
+    provider: "{{inputs.provider}}"
+    costGuard:
+      requireConfirmationAboveUsd: 10
+    params:
+      kind: video
+      modelId: dreamina-seedance-2-0-260128
+      resolution: "{{inputs.resolution}}"

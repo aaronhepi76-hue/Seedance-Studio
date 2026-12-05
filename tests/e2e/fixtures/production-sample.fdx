@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no" ?>
+<FinalDraft DocumentType="Script" Template="No" Version="5">
+  <TitlePage>
+    <Content>
+      <Paragraph Alignment="Center" Type="General">
+        <Text Style="Bold+AllCaps">MIDNIGHT EXCHANGE</Text>
+      </Paragraph>
+      <Paragraph Alignment="Center" Type="General">
+        <Text>Written by</Text>
+      </Paragraph>
+      <Paragraph Alignment="Center" Type="General">
+        <Text>Sora Takahashi</Text>
+      </Paragraph>
+    </Content>
+  </TitlePage>
+  <Content>
+    <Paragraph Number="1" StartsNewPage="No" Type="Scene Heading">
+      <SceneProperties Length="4/8" Page="1" Title="Rooftop Handover">
+        <SceneArcBeats>
+          <CharacterArcBeat Name="ELENA">
+            <Paragraph>
+              <Text>Elena tests Marcus's loyalty before revealing the ledger.</Text>
+            </Paragraph>
+          </CharacterArcBeat>
+        </SceneArcBeats>
+      </SceneProperties>
+      <Text>EXT. HELIPAD ROOFTOP - NIGHT</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>Sodium floodlights carve long shadows across wet concrete. </Text>
+      <Text Style="Bold">ELENA</Text>
+      <Text> stands beside a </Text>
+      <Text Style="Underline">SILVER BRIEFCASE</Text>
+      <Text>, collar turned up on her </Text>
+      <Text Style="Italic">CHARCOAL OVERCOAT</Text>
+      <Text>. Distant </Text>
+      <Text Style="Bold">HELICOPTER ROTORS</Text>
+      <Text> thrum across the skyline.</Text>
+      <ScriptNote Color="#FFFF00" Name="Sound Note">
+        <Paragraph>
+          <Text>Keep dialogue dry; helicopter rotor wash moves to BG/SFX stems in REAPER.</Text>
+        </Paragraph>
+      </ScriptNote>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>ELENA</Text>
+    </Paragraph>
+    <Paragraph Type="Parenthetical">
+      <Text>(quiet, measured)</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text>You are four minutes late, Marcus. Check the seal.</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>MARCUS steps into the amber pool of light, rain glistening on his cuff.</Text>
+    </Paragraph>
+    <Paragraph Type="General">
+      <DualDialogue>
+        <Paragraph Type="Character">
+          <Text>ELENA</Text>
+        </Paragraph>
+        <Paragraph Type="Dialogue">
+          <Text>Take the ledger and board the chopper now.</Text>
+        </Paragraph>
+        <Paragraph Type="Character">
+          <Text>MARCUS</Text>
+        </Paragraph>
+        <Paragraph Type="Dialogue">
+          <Text>Not until I know the harbor manifest is clean.</Text>
+        </Paragraph>
+      </DualDialogue>
+    </Paragraph>
+    <Paragraph Type="Transition">
+      <Text>CUT TO:</Text>
+    </Paragraph>
+    <Paragraph Number="2" Type="Scene Heading">
+      <SceneProperties Length="1/8" Page="1" Title="OMITTED"/>
+      <Text>OMITTED</Text>
+    </Paragraph>
+    <Paragraph Number="3" StartsNewPage="No" Type="Scene Heading">
+      <SceneProperties Length="2/8" Page="2" Title="Chopper Lift-Off"/>
+      <Text>EXT. HARBOR SKYLINE - NIGHT</Text>
+    </Paragraph>
+    <Paragraph Type="Action">
+      <Text>The twin-turbine helicopter lifts off the pad, rotor wash whipping rain into silver arcs.</Text>
+    </Paragraph>
+    <Paragraph Type="Character">
+      <Text>MARCUS (V.O.)</Text>
+    </Paragraph>
+    <Paragraph Type="Dialogue">
+      <Text RevisionID="rev-blue-01">By dawn, every ledger in the city will tell a different story.</Text>
+    </Paragraph>
+  </Content>
+  <TagData>
+    <TagCategories>
+      <TagCategory Color="#FF0000" Id="cat-cast" Name="Cast Members" Number="1"/>
+      <TagCategory Color="#00AAFF" Id="cat-props" Name="Props" Number="2"/>
+      <TagCategory Color="#AA55FF" Id="cat-wardrobe" Name="Wardrobe" Number="3"/>
+      <TagCategory Color="#00CC66" Id="cat-sound" Name="Sound" Number="4"/>
+    </TagCategories>
+    <TagDefinitions>
+      <TagDefinition CatId="cat-cast" Id="def-elena" Label="ELENA"/>
+      <TagDefinition CatId="cat-cast" Id="def-marcus" Label="MARCUS"/>
+      <TagDefinition CatId="cat-props" Id="def-briefcase" Label="SILVER BRIEFCASE"/>
+      <TagDefinition CatId="cat-wardrobe" Id="def-overcoat" Label="CHARCOAL OVERCOAT"/>
+      <TagDefinition CatId="cat-sound" Id="def-rotors" Label="HELICOPTER ROTORS"/>
+    </TagDefinitions>
+    <Tags>
+      <Tag Number="1">
+        <TagId>def-elena</TagId>
+      </Tag>
+      <Tag Number="2">
+        <TagId>def-marcus</TagId>
+      </Tag>
+      <Tag Number="3">
+        <TagId>def-briefcase</TagId>
+      </Tag>
+      <Tag Number="4">
+        <TagId>def-overcoat</TagId>
+      </Tag>
+      <Tag Number="5">
+        <TagId>def-rotors</TagId>
+      </Tag>
+    </Tags>
+  </TagData>
+</FinalDraft>

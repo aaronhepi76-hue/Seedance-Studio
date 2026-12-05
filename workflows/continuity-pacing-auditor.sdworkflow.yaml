@@ -1,0 +1,83 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: continuity-pacing-auditor
+  name: Continuity & Pacing Auditor (180° / 30° / E18)
+  version: 1.0.0
+  author: Seedance Director Studio
+  description: >-
+    Audits every shot for 180° axis-of-action flips, eyeline breaks, 30° jump cuts, dialogue
+    duration overflow, and pre-flight Seedance errors.
+  tags:
+    - continuity
+    - audit
+    - pacing
+    - linter
+  builtIn: true
+  compatibleModels:
+    - seedance-2.0
+    - seedance-2.5
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+  - llm:invoke
+inputs:
+  type: object
+  properties:
+    requireApproval:
+      type: boolean
+      default: false
+skills:
+  - id: continuity_doctor
+    inlineSystemPrompt: >-
+      Synthesize concrete, reversible shot patches fixing 180° axis violations, 30° jump cuts,
+      and dialogue duration overflows.
+bestPracticeRules:
+  - "Check every adjacent cut pair for 180-degree axis-of-action flips, reversed screen-left/screen-right eyelines, and <30-degree jump cuts."
+  - "Verify spoken dialogue word counts stay within ~2.3 words/sec of the shot's target duration."
+  - "Flag overcrowded frames (>3 foreground subjects) and stacked simultaneous camera moves that degrade Seedance motion coherence."
+  - "Keep every continuity patch reversible and require director confirmation when requireApproval is true."
+steps:
+  - id: load_project
+    name: Load Project
+    type: builtin_tool
+    tool: get_project_state
+    with:
+      projectId: "{{projectId}}"
+      includeShots: true
+  - id: lint_all_shots
+    name: Run Pre-Flight Linter on All Shots
+    type: parallel_map
+    dependsOn:
+      - load_project
+    items: "{{steps.load_project.output.project.shots}}"
+    step:
+      id: lint_one
+      type: builtin_tool
+      tool: validate_seedance_shot
+      with:
+        projectId: "{{projectId}}"
+        shotId: "{{item.shotId}}"
+  - id: director_audit
+    name: Synthesize Continuity Patch Recommendations
+    type: llm_step
+    dependsOn:
+      - lint_all_shots
+    skill: continuity_doctor
+    promptTemplate: Audit continuity and pacing for project {{projectId}}.
+  - id: approve_patches
+    name: Approve Continuity Fixes
+    type: human_gate
+    dependsOn:
+      - director_audit
+    when: "{{inputs.requireApproval == true}}"
+    prompt: Review and approve proposed continuity fixes.
+    uiView: shot_studio
+    required: true

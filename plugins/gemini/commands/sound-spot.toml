@@ -1,0 +1,12 @@
+description = "Build a 24fps SMPTE 5-stem (DX/BG/FOLEY/SFX/MX) spotting sheet, suppress Seedance BGM for DAW scoring, and export a DAW project bundle."
+prompt = """
+Using the seedance-director-studio MCP tools, prepare a 24fps sound spotting sheet and external DAW handoff.
+
+User arguments: {{args}}
+
+Follow these steps strictly:
+1. Inspect the project via `get_project_state` and verify whether shots targeting external DAW scoring use `audioMode: "native_dialogue_sfx_no_bgm"` (injects `(No music)` / `No BGM`) or `"silent_for_daw"` (`generate_audio: false`).
+2. Review all 24fps SMPTE cues (`HH:MM:SS:FF`, ±2-frame sync target) across the 5 stems: `DX` (Dialogue), `BG` (Ambience/Room Tone), `FOLEY`, `SFX`, and `MX` (Music Cue IDs like `1M1`).
+3. If export is requested, call `export_daw_project` (`dawproject`, `stems-zip`, `rpp`, or `midi`) with `includeSpottingSheet: true`, or run the `sound-spotting-director` workflow.
+4. Offer live DAW transport/bus sync options (`osc` for REAPER/AbletonOSC/Custom, `webmidi-mtc`, `http-ws-bridge`, or `watch-folder`) via `sync_daw_connector` and `update_mix_bus`.
+"""

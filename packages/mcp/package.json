@@ -1,0 +1,36 @@
+{
+  "name": "@seedance/mcp",
+  "version": "0.1.0",
+  "description": "Dual-transport MCP server (stdio CLI + stateless per-request Streamable HTTP handler) exposing the 18 canonical Seedance Director Studio tools, resources, and prompts.",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "seedance-studio-mcp": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./cli": {
+      "types": "./dist/cli.d.ts",
+      "import": "./dist/cli.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"import('node:fs').then(fs => fs.chmodSync('dist/cli.js', 0o755))\"",
+    "typecheck": "tsc -p tsconfig.typecheck.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@seedance/core": "workspace:*",
+    "@seedance/media": "workspace:*",
+    "zod": "^3.25.76"
+  }
+}

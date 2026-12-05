@@ -1,0 +1,1162 @@
+openapi: 3.1.0
+info:
+  title: Seedance Director Studio API
+  version: 0.1.0
+  description: Screenplay-to-shot-by-shot production studio API for Seedance 2.0 &
+    2.5, NLE editing, pluggable DAW mixing, custom workflows, and multi-platform
+    AI agents.
+servers:
+  - url: http://127.0.0.1:4173
+    description: Seedance Director Studio Server
+paths:
+  /api/projects/{projectId}/screenplay/parse:
+    post:
+      operationId: parse_screenplay
+      summary: Parse a Fountain, Final Draft (.fdx), Markdown, or plain-text screenplay
+      description: Parses screenplay text or FDX XML into a structured Scene AST,
+        extracts Cast/Locations/Props/Wardrobe/Audio cues/Page-Eighths, and
+        initializes a Visual Bible.
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  minLength: 1
+                  description: Raw Fountain, FDX XML, Markdown, or plain-text screenplay
+                format:
+                  type: string
+                  enum:
+                    - auto
+                    - fountain
+                    - fdx
+                    - markdown
+                    - plaintext
+                  description: Source format (auto-detected if omitted)
+                filename:
+                  type: string
+                  description: Optional original filename hint
+              required:
+                - content
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/projects/{projectId}/shots/generate:
+    post:
+      operationId: generate_shot_list
+      summary: Generate Master-first shot breakdown with 180° continuity floorplan &
+        spotting sheet
+      description: Breaks parsed scenes into Master-first coverage shots (1A, 1B,
+        1C...) with explicit 180° axis-of-action floorplans, 30° jump-cut
+        safety, dialogue timing budgets, and a 24fps 5-stem spotting sheet.
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                targetModel:
+                  type: string
+                  description: Seedance model ID or alias (e.g. seedance-2.5, seedance-2.0)
+                sceneIds:
+                  type: array
+                  items:
+                    type: string
+                  description: Optional subset of scene IDs to break down
+                pacing:
+                  type: string
+                  enum:
+                    - tight
+                    - balanced
+                    - long_take
+                  description: Shot duration pacing profile
+                audioMode:
+                  type: string
+                  enum:
+                    - native_full
+                    - native_dialogue_sfx_no_bgm
+                    - silent_for_daw
+                  description: Project audio routing mode
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/projects/{projectId}/shots/{shotId}/compile:
+    post:
+      operationId: compile_seedance_prompt
+      summary: Compile a best-practice 5-layer Seedance 2.0 or 2.5 prompt & Ark payload
+      description: Compiles a shot with @Image/@Video/@Audio/@WhiteModel bindings,
+        official ()/<>/{}/[] audio & subtitle markup, Shot 1..N (2.0) vs
+        [start-end] + End state (2.5), pre-flight lint, and token cost estimate.
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                modelProfileId:
+                  type: string
+                  description: Seedance model profile override
+                audioMode:
+                  type: string
+                  enum:
+                    - native_full
+                    - native_dialogue_sfx_no_bgm
+                    - silent_for_daw
+                  description: Audio routing mode override
+                autoWorkaround:
+                  type: boolean
+                  description: Auto-apply Omni-Reference first-frame workaround if framing + ref
+                    roles collide
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: shotId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/projects/{projectId}/shots/{shotId}/validate:
+    post:
+      operationId: validate_seedance_shot
+      summary: Run pre-flight Seedance 2.0/2.5 API, prompt, media cap & continuity
+        linter
+      description: Validates role mutual exclusion, Locked/Unlocked parameters, Draft
+        Mode support, native 4K routing, real-face asset:// compliance, media
+        limits, and 180°/30° continuity with auto-fix suggestions.
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                modelProfileId:
+                  type: string
+                  description: Seedance model profile ID or alias
+                providerId:
+                  type: string
+                  description: Gateway/provider profile ID (e.g. byteplus-modelark, fal-ai)
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: shotId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/workflows:
+    get:
+      operationId: list_workflows
+      summary: List built-in Seedance workflows and registered custom workflow plugins
+      description: Returns all 10 built-in Seedance filmmaking workflows plus any
+        user-registered declarative seedance-studio/v1 YAML/JSON workflow
+        plugins.
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+        - name: tag
+          in: query
+          required: false
+          description: Optional tag filter
+          schema:
+            type: string
+        - name: model
+          in: query
+          required: false
+          description: Optional compatible model filter (e.g. seedance-2.5)
+          schema:
+            type: string
+    post:
+      operationId: register_workflow
+      summary: Register a custom declarative seedance-studio/v1 YAML or JSON workflow
+        plugin
+      description: Parses, schema-validates, checks for DAG cycles, and registers a
+        custom workflow plugin so it can be executed on any project.
+      x-openai-isConsequential: true
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                manifest:
+                  type: string
+                  description: YAML or JSON string of a seedance-studio/v1 workflow manifest
+                definition:
+                  type: object
+                  description: Parsed workflow definition object
+                  properties: {}
+  /api/projects/{projectId}/workflows/{workflowId}/run:
+    post:
+      operationId: run_workflow
+      summary: Execute a built-in or custom declarative Seedance workflow DAG
+      description: Runs a validated workflow DAG in deterministic topological order
+        with permission enforcement, cost guards, and step-by-step execution
+        trace.
+      x-openai-isConsequential: true
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inputs:
+                  type: object
+                  description: Workflow input parameters
+                  properties: {}
+                dryRun:
+                  type: boolean
+                  description: When true, simulate execution without side effects
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: workflowId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/projects/{projectId}/media/generate:
+    post:
+      operationId: generate_media
+      summary: Generate image, video, or audio via Antigravity native, Seedance Ark,
+        external APIs, or local synth
+      description: Submits an image, video, or audio generation job to any configured
+        provider (antigravity-native, seedance-ark, fal-media, runway, kling,
+        google-genai, elevenlabs, openai-compatible-media, local-deterministic).
+      x-openai-isConsequential: true
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                shotId:
+                  type: string
+                  description: Optional shot ID to associate generated asset
+                kind:
+                  type: string
+                  enum:
+                    - image
+                    - video
+                    - audio
+                  description: "Media type: image, video, or audio"
+                providerId:
+                  type: string
+                  minLength: 1
+                  description: Provider ID (e.g. antigravity-native, seedance-ark,
+                    local-deterministic)
+                modelId:
+                  type: string
+                  description: Optional provider model ID
+                prompt:
+                  type: string
+                  minLength: 1
+                  description: Generation prompt
+                aspectRatio:
+                  type: string
+                  enum:
+                    - 21:9
+                    - 16:9
+                    - 4:3
+                    - 1:1
+                    - 3:4
+                    - 9:16
+                    - 9:21
+                    - adaptive
+                  description: Aspect ratio
+                resolution:
+                  type: string
+                  enum:
+                    - 480p
+                    - 720p
+                    - 1080p
+                    - 4k
+                  description: Output resolution
+                durationSec:
+                  type: number
+                  description: Video/audio duration in seconds
+                generateAudio:
+                  type: boolean
+                  description: Enable native audio generation
+                references:
+                  type: array
+                  items:
+                    type: object
+                    properties: {}
+                  description: Multimodal reference slots
+                taskMode:
+                  type: string
+                  enum:
+                    - t2v
+                    - i2v
+                    - first_last_frame
+                    - omni_reference
+                    - video_edit
+                    - video_extend
+                    - seamless_transition
+                    - white_model_render
+                    - green_screen_render
+                    - t2i
+                    - i2i
+                    - tts
+                    - sfx
+                    - music
+                  description: Task mode (t2v, i2v, omni_reference, video_edit, etc.)
+              required:
+                - kind
+                - providerId
+                - prompt
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/media/jobs/{jobId}:
+    get:
+      operationId: get_media_job
+      summary: Poll status and retrieve asset output for an async media generation job
+      description: Returns current status, progress, completed AssetRecord,
+        Antigravity handoff payload, or error details for a media generation
+        job.
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/media/providers:
+    get:
+      operationId: list_media_providers
+      summary: List all available image, video, and audio generation providers and
+        readiness
+      description: Returns all registered media providers (Antigravity native bridge,
+        Seedance Ark, external APIs, local deterministic synth) with supported
+        kinds, readiness flags, and capabilities.
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+        - name: kind
+          in: query
+          required: false
+          description: Optional filter by image, video, or audio
+          schema:
+            type: string
+            enum:
+              - image
+              - video
+              - audio
+  /api/projects/{projectId}/timeline:
+    get:
+      operationId: get_timeline
+      summary: Fetch the multi-track NLE timeline for a project
+      description: Returns the complete multi-track TimelineProject (video, dialogue,
+        SFX, ambience, music, overlays, markers, and mix buses).
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/projects/{projectId}/timeline/edit:
+    post:
+      operationId: edit_timeline
+      summary: Apply a non-destructive edit operation to the NLE timeline
+      description: Performs add_clip, trim_clip, split_clip, move_clip, slip_clip,
+        delete_clip, set_speed, set_transition, add_overlay, add_track, undo, or
+        redo on the project timeline.
+      x-openai-isConsequential: true
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                operation:
+                  type: string
+                  enum:
+                    - add_clip
+                    - trim_clip
+                    - split_clip
+                    - move_clip
+                    - slip_clip
+                    - delete_clip
+                    - set_speed
+                    - set_transition
+                    - add_overlay
+                    - add_track
+                    - undo
+                    - redo
+                  description: Timeline edit operation
+                clipId:
+                  type: string
+                  description: Target clip ID
+                trackId:
+                  type: string
+                  description: Target track ID
+                payload:
+                  type: object
+                  description: Operation-specific parameters
+                  properties: {}
+              required:
+                - operation
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/projects/{projectId}/timeline/render:
+    post:
+      operationId: render_timeline
+      summary: Render the NLE timeline to MP4 via FFmpeg or export OTIO / FCPXML / EDL
+        / SRT
+      description: Executes a real FFmpeg -filter_complex H.264/AAC MP4 render or
+        exports industry-standard NLE interchange (.otio, .fcpxml, .edl, .srt).
+      x-openai-isConsequential: true
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                format:
+                  type: string
+                  enum:
+                    - mp4
+                    - otio
+                    - fcpxml
+                    - edl
+                    - srt
+                  description: Output render or interchange format
+                resolution:
+                  type: string
+                  enum:
+                    - 480p
+                    - 720p
+                    - 1080p
+                  description: Target video render resolution
+                fps:
+                  type: integer
+                  minimum: 0
+                  description: Output frame rate (default 24)
+              required:
+                - format
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/projects/{projectId}/daw/export:
+    post:
+      operationId: export_daw_project
+      summary: Export time-aligned DAW project (.dawproject, .rpp, .mid, WAV stems
+        bundle, OTIO/FCPXML/EDL)
+      description: Exports a spec-compliant .dawproject v1.0 ZIP, REAPER .rpp, MIDI
+        marker file, or 48kHz WAV Stem Bundle ZIP with optional 24fps SMPTE
+        5-stem spotting sheet.
+      x-openai-isConsequential: true
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                format:
+                  type: string
+                  enum:
+                    - dawproject
+                    - stems-zip
+                    - rpp
+                    - midi
+                    - otio
+                    - fcpxml
+                    - edl
+                  description: DAW export format
+                includeSpottingSheet:
+                  type: boolean
+                  description: Include 24fps 5-stem spotting sheet CSV/JSON
+              required:
+                - format
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/projects/{projectId}/daw/sync:
+    post:
+      operationId: sync_daw_connector
+      summary: Send live transport, track sync, stem push, or mixdown import commands
+        to a connected DAW
+      description: Controls plugged-in DAWs (REAPER, Ableton, Logic, Pro Tools,
+        Custom) over UDP OSC, Companion HTTP/WS bridge, or Watch-Folder
+        round-trip mixdown import.
+      x-openai-isConsequential: true
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                connectorId:
+                  type: string
+                  minLength: 1
+                  description: Registered DAW connector ID
+                action:
+                  type: string
+                  enum:
+                    - connect
+                    - play
+                    - stop
+                    - pause
+                    - seek
+                    - push_stems
+                    - import_mixdown
+                  description: DAW sync command
+                timeSec:
+                  type: number
+                  minimum: 0
+                  description: Seek position in seconds
+                trackIndex:
+                  type: integer
+                  minimum: 0
+                  description: Target DAW track index
+                param:
+                  type: string
+                  enum:
+                    - volume
+                    - pan
+                    - mute
+                    - solo
+                  description: Track mixer parameter
+                value:
+                  description: Parameter value
+                  oneOf:
+                    - type: number
+                    - type: boolean
+              required:
+                - connectorId
+                - action
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/projects/{projectId}/daw/mix:
+    post:
+      operationId: update_mix_bus
+      summary: Adjust fader, pan, mute, solo, or 3-band EQ on an in-studio audio bus
+        or render mixdown
+      description: Updates track/bus mixer state (Dialogue, SFX, Ambience, Music,
+        Master) and optionally renders an updated 48kHz stereo WAV mixdown.
+      x-openai-isConsequential: true
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                trackId:
+                  type: string
+                  minLength: 1
+                  description: Target track or mix bus ID
+                volumeDb:
+                  type: number
+                  minimum: -60
+                  maximum: 12
+                  description: Bus gain in dB (-60..12)
+                pan:
+                  type: number
+                  minimum: -1
+                  maximum: 1
+                  description: Stereo pan (-1 left .. +1 right)
+                muted:
+                  type: boolean
+                  description: Mute toggle
+                solo:
+                  type: boolean
+                  description: Solo toggle
+                eq:
+                  type: object
+                  properties:
+                    lowDb:
+                      type: number
+                      minimum: -24
+                      maximum: 24
+                    midDb:
+                      type: number
+                      minimum: -24
+                      maximum: 24
+                    highDb:
+                      type: number
+                      minimum: -24
+                      maximum: 24
+                  description: 3-band EQ adjustments in dB
+                renderMixdown:
+                  type: boolean
+                  description: Render updated stereo WAV mixdown
+              required:
+                - trackId
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/projects/{projectId}:
+    get:
+      operationId: get_project_state
+      summary: Retrieve current project state including Visual Bible, scenes, shots,
+        timeline & assets
+      description: Returns the complete or selectively hydrated ScreenplayProject
+        state for inspection by AI hosts, workflows, or the Studio UI.
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: includeAst
+          in: query
+          required: false
+          description: Include full ScreenplayAST
+          schema:
+            type: boolean
+        - name: includeShots
+          in: query
+          required: false
+          description: Include full shots array
+          schema:
+            type: boolean
+        - name: includeTimeline
+          in: query
+          required: false
+          description: Include NLE timeline
+          schema:
+            type: boolean
+    patch:
+      operationId: update_project
+      summary: Update project metadata, Visual Bible, scenes, or shots
+      description: Applies a validated partial update to a persisted project and
+        increments its revision.
+      x-openai-isConsequential: true
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                targetModelProfile:
+                  type: string
+                rawScreenplay:
+                  type: string
+                activeWorkflowIds:
+                  type: array
+                  items:
+                    type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    delete:
+      operationId: delete_project
+      summary: Delete a project and its managed artifacts
+      description: Permanently removes a project, its timeline history, DAW
+        connectors, chat history, and managed assets.
+      x-openai-isConsequential: true
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/projects/{projectId}/chat:
+    post:
+      operationId: compose_chat_action
+      summary: Send a directing instruction to the Multi-LLM Director Chat Composer
+      description: Uses Gemini, Claude, ChatGPT, Kimi K, Antigravity/Local LLM, or the
+        built-in Deterministic Director fallback to compile and compose shots,
+        workflows, audio, and timeline edits according to Seedance best
+        practices.
+      x-openai-isConsequential: true
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                  minLength: 1
+                  description: User directing request or chat prompt
+                provider:
+                  type: string
+                  enum:
+                    - gemini
+                    - claude
+                    - openai
+                    - kimi
+                    - antigravity
+                    - deterministic
+                  description: Preferred LLM provider
+                applyPatches:
+                  type: boolean
+                  description: When true, immediately apply proposed patches; otherwise propose
+                    diff for review
+              required:
+                - message
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+  /api/health:
+    get:
+      operationId: get_health
+      summary: Health check and runtime capability probe
+      description: Returns server health, FFmpeg/FFprobe availability, version, and
+        ready media providers.
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/projects:
+    get:
+      operationId: list_projects
+      summary: List all Seedance projects
+      description: Returns summary metadata for all persisted Seedance Director Studio
+        projects.
+      x-openai-isConsequential: false
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    post:
+      operationId: create_project
+      summary: Create a new Seedance project
+      description: Creates and persists a new Seedance screenplay & video production
+        project.
+      x-openai-isConsequential: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                targetModelProfile:
+                  type: string
+                formatSource:
+                  type: string
+                  enum:
+                    - fountain
+                    - fdx
+                    - plaintext
+                rawScreenplay:
+                  type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/assets/ingest:
+    post:
+      operationId: ingest_asset
+      summary: Ingest generated or uploaded media asset (incl. Antigravity handoff)
+      description: Stores an uploaded or base64-encoded image/video/audio asset and
+        optionally completes an Antigravity handoff jobId.
+      x-openai-isConsequential: true
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                projectId:
+                  type: string
+                shotId:
+                  type: string
+                jobId:
+                  type: string
+                kind:
+                  type: string
+                  enum:
+                    - image
+                    - video
+                    - audio
+                filename:
+                  type: string
+                mimeType:
+                  type: string
+                dataBase64:
+                  type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/projects/{projectId}/daw/connectors:
+    get:
+      operationId: list_daw_connectors
+      summary: List configured DAW connectors for a project
+      description: Returns registered OSC, Companion, and Watch-Folder DAW connectors
+        and companion script URLs.
+      x-openai-isConsequential: false
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+    post:
+      operationId: register_daw_connector
+      summary: Register a pluggable DAW connector (OSC / Companion / Watch Folder)
+      description: Persists and activates a REAPER, Ableton, Logic, Pro Tools, or
+        custom DAW connector.
+      x-openai-isConsequential: true
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                dawPreset:
+                  type: string
+                  enum:
+                    - reaper
+                    - ableton
+                    - logic
+                    - protools
+                    - flstudio
+                    - ardour
+                    - garageband
+                    - bitwig
+                    - cubase
+                    - studioone
+                    - custom
+                transport:
+                  type: string
+                  enum:
+                    - osc
+                    - webmidi-mtc
+                    - http-ws-bridge
+                    - watch-folder
+                host:
+                  type: string
+                sendPort:
+                  type: integer
+                listenPort:
+                  type: integer
+                bridgeUrl:
+                  type: string
+                watchFolderPath:
+                  type: string
+              required:
+                - name
+                - dawPreset
+                - transport
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/projects/{projectId}/daw/import-mixdown:
+    post:
+      operationId: import_daw_mixdown
+      summary: Import external DAW WAV mixdown back into the NLE timeline
+      description: Validates a stereo/mono PCM WAV mixdown, stores it as a managed
+        asset, and attaches it to the Master Mix track.
+      x-openai-isConsequential: true
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                wavBase64:
+                  type: string
+                assetId:
+                  type: string
+                filename:
+                  type: string
+                label:
+                  type: string
+                activateMasterMix:
+                  type: boolean
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+  /api/plugins/{platform}:
+    get:
+      operationId: get_plugin_bundle
+      summary: Get validated platform plugin manifest bundle
+      description: Returns live tool schemas, server endpoints, and install manifests
+        for antigravity, claude, chatgpt, gemini, or kimi-mobile.
+      x-openai-isConsequential: false
+      parameters:
+        - name: platform
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true

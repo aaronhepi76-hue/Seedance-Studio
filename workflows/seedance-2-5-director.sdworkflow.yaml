@@ -1,0 +1,128 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: seedance-2-5-director
+  name: Seedance 2.5 Director (4–30s / Two-Stage Draft)
+  version: 1.0.0
+  author: Seedance Director Studio
+  description: >-
+    Compiles [start-end] time-coded beats + End State prompts for Seedance 2.5 (4–30s, <=50 refs),
+    optionally runs 480p Draft Mode -> approval gate -> 1080p draft_task_id upgrade.
+  tags:
+    - seedance-2.5
+    - director
+    - draft-mode
+    - video
+  builtIn: true
+  compatibleModels:
+    - seedance-2.5
+    - seedance-2.5-flash
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+  - media:generate_video
+inputs:
+  type: object
+  properties:
+    provider:
+      type: string
+      default: local-deterministic
+    useDraftMode:
+      type: boolean
+      default: true
+    targetResolution:
+      type: string
+      enum:
+        - 720p
+        - 1080p
+      default: 1080p
+    requireApproval:
+      type: boolean
+      default: false
+skills: []
+bestPracticeRules:
+  - "Seedance 2.5 Standard (dreamina-seedance-2-5-260628) supports 4-30s (recommended <=15s per shot), fixed 24fps, up to 50 refs (30 img / 10 vid / 10 aud), and 480p/720p/1080p native output."
+  - "Structure Seedance 2.5 prompts with integer-second [0-4s] / [4-9s] time-coded beats plus an explicit End state: pose/camera anchor for return_last_frame chaining."
+  - "Use Two-Stage Draft Mode (480p draft: true -> human review -> 1080p draft_task_id upgrade) ONLY on Seedance 2.5 Standard; Draft Mode is unsupported on 2.0 and 2.5 Flash."
+  - "Avoid accidental edit/extend trigger verbs (edit, replace, extend, continue) in Unlocked R2V prompts unless intentionally running a Locked 2.5 edit/extend task."
+  - "Use official () Music, <> SFX, {} Dialogue (+ language tag for non-EN/ZH), and [] Subtitles markup."
+steps:
+  - id: load_project
+    name: Load Project
+    type: builtin_tool
+    tool: get_project_state
+    with:
+      projectId: "{{projectId}}"
+      includeShots: true
+  - id: compile_25_shots
+    name: Compile Seedance 2.5 Time-Coded Prompts
+    type: parallel_map
+    dependsOn:
+      - load_project
+    items: "{{steps.load_project.output.project.shots}}"
+    step:
+      id: compile_single_25
+      type: builtin_tool
+      tool: compile_seedance_prompt
+      with:
+        projectId: "{{projectId}}"
+        shotId: "{{item.shotId}}"
+        modelProfileId: seedance-2.5
+  - id: lint_25_shots
+    name: Pre-Flight Lint Seedance 2.5 Shots
+    type: parallel_map
+    dependsOn:
+      - compile_25_shots
+    items: "{{steps.load_project.output.project.shots}}"
+    step:
+      id: lint_single_25
+      type: builtin_tool
+      tool: validate_seedance_shot
+      with:
+        projectId: "{{projectId}}"
+        shotId: "{{item.shotId}}"
+        modelProfileId: seedance-2.5
+  - id: render_drafts
+    name: Render 480p Draft Previews
+    type: media_generate
+    dependsOn:
+      - lint_25_shots
+    when: "{{inputs.useDraftMode == true}}"
+    mediaKind: video
+    provider: "{{inputs.provider}}"
+    costGuard:
+      requireConfirmationAboveUsd: 10
+    params:
+      kind: video
+      modelId: dreamina-seedance-2-5-260628
+      draft: true
+      resolution: 480p
+  - id: approve_drafts
+    name: Approve Draft Takes for Master Upgrade
+    type: human_gate
+    dependsOn:
+      - render_drafts
+    when: "{{inputs.useDraftMode == true && inputs.requireApproval == true}}"
+    prompt: Select approved 480p draft takes to upgrade via draft_task_id.
+    uiView: shot_studio
+    required: true
+  - id: upgrade_masters
+    name: Render / Upgrade 1080p Masters
+    type: media_generate
+    dependsOn:
+      - approve_drafts
+    mediaKind: video
+    provider: "{{inputs.provider}}"
+    costGuard:
+      requireConfirmationAboveUsd: 20
+    params:
+      kind: video
+      modelId: dreamina-seedance-2-5-260628
+      resolution: "{{inputs.targetResolution}}"

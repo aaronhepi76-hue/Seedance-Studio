@@ -1,0 +1,126 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: edit-extend-doctor
+  name: Seedance 2.5 Surgical Edit & Extend Doctor
+  version: 1.0.0
+  author: Seedance Director Studio
+  description: >-
+    Routes Seedance 2.5 surgical video/audio editing (duration: -1, ratio: adaptive),
+    forward/backward extension, or seamless in-between transitions with MOV preservation.
+  tags:
+    - seedance-2.5
+    - edit
+    - extend
+    - transition
+  builtIn: true
+  compatibleModels:
+    - seedance-2.5
+    - seedance-2.5-flash
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+  - media:generate_video
+inputs:
+  type: object
+  required:
+    - shotId
+    - repairMode
+  properties:
+    shotId:
+      type: string
+    repairMode:
+      type: string
+      enum:
+        - edit
+        - extend
+        - transition
+    instruction:
+      type: string
+    provider:
+      type: string
+      default: local-deterministic
+skills: []
+bestPracticeRules:
+  - "Seedance 2.5 Surgical Edit (edit_video) requires Locked parameters: ratio: 'adaptive' and duration: -1."
+  - "Prefer .mov source containers for Seedance 2.5 Standard surgical edit, forward/backward extension, and seamless in-between transitions to minimize generational compression loss."
+  - "Source edit clips must stay within 4-30s (<=200MB, 24-60fps, 300-6000px per side)."
+  - "Surgical Edit, Extension, and Seamless Transition require Seedance 2.5 or 2.5 Flash; do not route to Seedance 2.0."
+steps:
+  - id: load_project
+    name: Load Project
+    type: builtin_tool
+    tool: get_project_state
+    with:
+      projectId: "{{projectId}}"
+      includeShots: true
+  - id: route_repair
+    name: Route Seedance 2.5 Repair Strategy
+    type: branch
+    dependsOn:
+      - load_project
+    cases:
+      - when: "{{inputs.repairMode == 'edit'}}"
+        step:
+          id: compile_edit
+          type: builtin_tool
+          tool: compile_seedance_prompt
+          with:
+            projectId: "{{projectId}}"
+            shotId: "{{inputs.shotId}}"
+            modelProfileId: seedance-2.5
+            taskMode: edit_video
+            ratio: adaptive
+            duration: -1
+      - when: "{{inputs.repairMode == 'extend'}}"
+        step:
+          id: compile_extend
+          type: builtin_tool
+          tool: compile_seedance_prompt
+          with:
+            projectId: "{{projectId}}"
+            shotId: "{{inputs.shotId}}"
+            modelProfileId: seedance-2.5
+            taskMode: extend_forward
+            ratio: adaptive
+    default:
+      id: compile_transition
+      type: builtin_tool
+      tool: compile_seedance_prompt
+      with:
+        projectId: "{{projectId}}"
+        shotId: "{{inputs.shotId}}"
+        modelProfileId: seedance-2.5
+        taskMode: seamless_transition
+        ratio: adaptive
+  - id: validate_repair
+    name: Validate Locked Seedance 2.5 Repair Payload
+    type: builtin_tool
+    dependsOn:
+      - route_repair
+    tool: validate_seedance_shot
+    with:
+      projectId: "{{projectId}}"
+      shotId: "{{inputs.shotId}}"
+      modelProfileId: seedance-2.5
+  - id: execute_repair
+    name: Execute Seedance 2.5 Repair Generation
+    type: media_generate
+    dependsOn:
+      - validate_repair
+    mediaKind: video
+    provider: "{{inputs.provider}}"
+    costGuard:
+      requireConfirmationAboveUsd: 10
+    params:
+      kind: video
+      modelId: dreamina-seedance-2-5-260628
+      shotId: "{{inputs.shotId}}"
+      prompt: "{{inputs.instruction}}"

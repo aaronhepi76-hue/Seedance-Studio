@@ -1,0 +1,56 @@
+{
+  "name": "Seedance Director Studio",
+  "short_name": "Seedance",
+  "description": "Screenplay-to-shot-by-shot AI production studio for Seedance 2.0 & 2.5 with NLE video editor, pluggable DAW mixer, and multi-platform AI plugins.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#0b0d13",
+  "background_color": "#0b0d13",
+  "icons": [
+    {
+      "src": "/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/share-intake",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "files",
+          "accept": [
+            ".fountain",
+            ".fdx",
+            ".txt",
+            ".md",
+            "text/plain",
+            "image/*",
+            "video/*",
+            "audio/*"
+          ]
+        }
+      ]
+    }
+  }
+}

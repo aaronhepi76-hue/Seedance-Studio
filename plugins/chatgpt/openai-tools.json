@@ -1,0 +1,784 @@
+[
+  {
+    "type": "function",
+    "function": {
+      "name": "parse_screenplay",
+      "description": "Parses screenplay text or FDX XML into a structured Scene AST, extracts Cast/Locations/Props/Wardrobe/Audio cues/Page-Eighths, and initializes a Visual Bible.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "description": "Optional target project ID to attach parsed screenplay"
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Raw Fountain, FDX XML, Markdown, or plain-text screenplay"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "auto",
+              "fountain",
+              "fdx",
+              "markdown",
+              "plaintext"
+            ],
+            "description": "Source format (auto-detected if omitted)"
+          },
+          "filename": {
+            "type": "string",
+            "description": "Optional original filename hint"
+          }
+        },
+        "required": [
+          "content"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "generate_shot_list",
+      "description": "Breaks parsed scenes into Master-first coverage shots (1A, 1B, 1C...) with explicit 180° axis-of-action floorplans, 30° jump-cut safety, dialogue timing budgets, and a 24fps 5-stem spotting sheet.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "targetModel": {
+            "type": "string",
+            "description": "Seedance model ID or alias (e.g. seedance-2.5, seedance-2.0)"
+          },
+          "sceneIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Optional subset of scene IDs to break down"
+          },
+          "pacing": {
+            "type": "string",
+            "enum": [
+              "tight",
+              "balanced",
+              "long_take"
+            ],
+            "description": "Shot duration pacing profile"
+          },
+          "audioMode": {
+            "type": "string",
+            "enum": [
+              "native_full",
+              "native_dialogue_sfx_no_bgm",
+              "silent_for_daw"
+            ],
+            "description": "Project audio routing mode"
+          }
+        },
+        "required": [
+          "projectId"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "compile_seedance_prompt",
+      "description": "Compiles a shot with @Image/@Video/@Audio/@WhiteModel bindings, official ()/<>/{}/[] audio & subtitle markup, Shot 1..N (2.0) vs [start-end] + End state (2.5), pre-flight lint, and token cost estimate.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "shotId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target shot ID"
+          },
+          "modelProfileId": {
+            "type": "string",
+            "description": "Seedance model profile override"
+          },
+          "audioMode": {
+            "type": "string",
+            "enum": [
+              "native_full",
+              "native_dialogue_sfx_no_bgm",
+              "silent_for_daw"
+            ],
+            "description": "Audio routing mode override"
+          },
+          "autoWorkaround": {
+            "type": "boolean",
+            "description": "Auto-apply Omni-Reference first-frame workaround if framing + ref roles collide"
+          }
+        },
+        "required": [
+          "projectId",
+          "shotId"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "validate_seedance_shot",
+      "description": "Validates role mutual exclusion, Locked/Unlocked parameters, Draft Mode support, native 4K routing, real-face asset:// compliance, media limits, and 180°/30° continuity with auto-fix suggestions.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "shotId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target shot ID"
+          },
+          "modelProfileId": {
+            "type": "string",
+            "description": "Seedance model profile ID or alias"
+          },
+          "providerId": {
+            "type": "string",
+            "description": "Gateway/provider profile ID (e.g. byteplus-modelark, fal-ai)"
+          }
+        },
+        "required": [
+          "projectId",
+          "shotId"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_workflows",
+      "description": "Returns all 10 built-in Seedance filmmaking workflows plus any user-registered declarative seedance-studio/v1 YAML/JSON workflow plugins.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "tag": {
+            "type": "string",
+            "description": "Optional tag filter"
+          },
+          "model": {
+            "type": "string",
+            "description": "Optional compatible model filter (e.g. seedance-2.5)"
+          }
+        }
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "run_workflow",
+      "description": "Runs a validated workflow DAG in deterministic topological order with permission enforcement, cost guards, and step-by-step execution trace.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "workflowId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Workflow plugin ID"
+          },
+          "inputs": {
+            "type": "object",
+            "description": "Workflow input parameters",
+            "properties": {}
+          },
+          "dryRun": {
+            "type": "boolean",
+            "description": "When true, simulate execution without side effects"
+          }
+        },
+        "required": [
+          "projectId",
+          "workflowId"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "register_workflow",
+      "description": "Parses, schema-validates, checks for DAG cycles, and registers a custom workflow plugin so it can be executed on any project.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "manifest": {
+            "type": "string",
+            "description": "YAML or JSON string of a seedance-studio/v1 workflow manifest"
+          },
+          "definition": {
+            "type": "object",
+            "description": "Parsed workflow definition object",
+            "properties": {}
+          }
+        }
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "generate_media",
+      "description": "Submits an image, video, or audio generation job to any configured provider (antigravity-native, seedance-ark, fal-media, runway, kling, google-genai, elevenlabs, openai-compatible-media, local-deterministic).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "shotId": {
+            "type": "string",
+            "description": "Optional shot ID to associate generated asset"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video",
+              "audio"
+            ],
+            "description": "Media type: image, video, or audio"
+          },
+          "providerId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Provider ID (e.g. antigravity-native, seedance-ark, local-deterministic)"
+          },
+          "modelId": {
+            "type": "string",
+            "description": "Optional provider model ID"
+          },
+          "prompt": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Generation prompt"
+          },
+          "aspectRatio": {
+            "type": "string",
+            "enum": [
+              "21:9",
+              "16:9",
+              "4:3",
+              "1:1",
+              "3:4",
+              "9:16",
+              "9:21",
+              "adaptive"
+            ],
+            "description": "Aspect ratio"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p",
+              "4k"
+            ],
+            "description": "Output resolution"
+          },
+          "durationSec": {
+            "type": "number",
+            "description": "Video/audio duration in seconds"
+          },
+          "generateAudio": {
+            "type": "boolean",
+            "description": "Enable native audio generation"
+          },
+          "references": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {}
+            },
+            "description": "Multimodal reference slots"
+          },
+          "taskMode": {
+            "type": "string",
+            "enum": [
+              "t2v",
+              "i2v",
+              "first_last_frame",
+              "omni_reference",
+              "video_edit",
+              "video_extend",
+              "seamless_transition",
+              "white_model_render",
+              "green_screen_render",
+              "t2i",
+              "i2i",
+              "tts",
+              "sfx",
+              "music"
+            ],
+            "description": "Task mode (t2v, i2v, omni_reference, video_edit, etc.)"
+          }
+        },
+        "required": [
+          "projectId",
+          "kind",
+          "providerId",
+          "prompt"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_media_job",
+      "description": "Returns current status, progress, completed AssetRecord, Antigravity handoff payload, or error details for a media generation job.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Media generation job ID"
+          }
+        },
+        "required": [
+          "jobId"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "list_media_providers",
+      "description": "Returns all registered media providers (Antigravity native bridge, Seedance Ark, external APIs, local deterministic synth) with supported kinds, readiness flags, and capabilities.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "image",
+              "video",
+              "audio"
+            ],
+            "description": "Optional filter by image, video, or audio"
+          }
+        }
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_timeline",
+      "description": "Returns the complete multi-track TimelineProject (video, dialogue, SFX, ambience, music, overlays, markers, and mix buses).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          }
+        },
+        "required": [
+          "projectId"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "edit_timeline",
+      "description": "Performs add_clip, trim_clip, split_clip, move_clip, slip_clip, delete_clip, set_speed, set_transition, add_overlay, add_track, undo, or redo on the project timeline.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "operation": {
+            "type": "string",
+            "enum": [
+              "add_clip",
+              "trim_clip",
+              "split_clip",
+              "move_clip",
+              "slip_clip",
+              "delete_clip",
+              "set_speed",
+              "set_transition",
+              "add_overlay",
+              "add_track",
+              "undo",
+              "redo"
+            ],
+            "description": "Timeline edit operation"
+          },
+          "clipId": {
+            "type": "string",
+            "description": "Target clip ID"
+          },
+          "trackId": {
+            "type": "string",
+            "description": "Target track ID"
+          },
+          "payload": {
+            "type": "object",
+            "description": "Operation-specific parameters",
+            "properties": {}
+          }
+        },
+        "required": [
+          "projectId",
+          "operation"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "render_timeline",
+      "description": "Executes a real FFmpeg -filter_complex H.264/AAC MP4 render or exports industry-standard NLE interchange (.otio, .fcpxml, .edl, .srt).",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "mp4",
+              "otio",
+              "fcpxml",
+              "edl",
+              "srt"
+            ],
+            "description": "Output render or interchange format"
+          },
+          "resolution": {
+            "type": "string",
+            "enum": [
+              "480p",
+              "720p",
+              "1080p"
+            ],
+            "description": "Target video render resolution"
+          },
+          "fps": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Output frame rate (default 24)"
+          }
+        },
+        "required": [
+          "projectId",
+          "format"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "export_daw_project",
+      "description": "Exports a spec-compliant .dawproject v1.0 ZIP, REAPER .rpp, MIDI marker file, or 48kHz WAV Stem Bundle ZIP with optional 24fps SMPTE 5-stem spotting sheet.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "format": {
+            "type": "string",
+            "enum": [
+              "dawproject",
+              "stems-zip",
+              "rpp",
+              "midi",
+              "otio",
+              "fcpxml",
+              "edl"
+            ],
+            "description": "DAW export format"
+          },
+          "includeSpottingSheet": {
+            "type": "boolean",
+            "description": "Include 24fps 5-stem spotting sheet CSV/JSON"
+          }
+        },
+        "required": [
+          "projectId",
+          "format"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "sync_daw_connector",
+      "description": "Controls plugged-in DAWs (REAPER, Ableton, Logic, Pro Tools, Custom) over UDP OSC, Companion HTTP/WS bridge, or Watch-Folder round-trip mixdown import.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "connectorId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Registered DAW connector ID"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "connect",
+              "play",
+              "stop",
+              "pause",
+              "seek",
+              "push_stems",
+              "import_mixdown"
+            ],
+            "description": "DAW sync command"
+          },
+          "timeSec": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Seek position in seconds"
+          },
+          "trackIndex": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Target DAW track index"
+          },
+          "param": {
+            "type": "string",
+            "enum": [
+              "volume",
+              "pan",
+              "mute",
+              "solo"
+            ],
+            "description": "Track mixer parameter"
+          },
+          "value": {
+            "description": "Parameter value",
+            "oneOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          }
+        },
+        "required": [
+          "projectId",
+          "connectorId",
+          "action"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "update_mix_bus",
+      "description": "Updates track/bus mixer state (Dialogue, SFX, Ambience, Music, Master) and optionally renders an updated 48kHz stereo WAV mixdown.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "trackId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target track or mix bus ID"
+          },
+          "volumeDb": {
+            "type": "number",
+            "minimum": -60,
+            "maximum": 12,
+            "description": "Bus gain in dB (-60..12)"
+          },
+          "pan": {
+            "type": "number",
+            "minimum": -1,
+            "maximum": 1,
+            "description": "Stereo pan (-1 left .. +1 right)"
+          },
+          "muted": {
+            "type": "boolean",
+            "description": "Mute toggle"
+          },
+          "solo": {
+            "type": "boolean",
+            "description": "Solo toggle"
+          },
+          "eq": {
+            "type": "object",
+            "properties": {
+              "lowDb": {
+                "type": "number",
+                "minimum": -24,
+                "maximum": 24
+              },
+              "midDb": {
+                "type": "number",
+                "minimum": -24,
+                "maximum": 24
+              },
+              "highDb": {
+                "type": "number",
+                "minimum": -24,
+                "maximum": 24
+              }
+            },
+            "description": "3-band EQ adjustments in dB"
+          },
+          "renderMixdown": {
+            "type": "boolean",
+            "description": "Render updated stereo WAV mixdown"
+          }
+        },
+        "required": [
+          "projectId",
+          "trackId"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "get_project_state",
+      "description": "Returns the complete or selectively hydrated ScreenplayProject state for inspection by AI hosts, workflows, or the Studio UI.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "includeAst": {
+            "type": "boolean",
+            "description": "Include full ScreenplayAST"
+          },
+          "includeShots": {
+            "type": "boolean",
+            "description": "Include full shots array"
+          },
+          "includeTimeline": {
+            "type": "boolean",
+            "description": "Include NLE timeline"
+          }
+        },
+        "required": [
+          "projectId"
+        ]
+      },
+      "strict": false
+    }
+  },
+  {
+    "type": "function",
+    "function": {
+      "name": "compose_chat_action",
+      "description": "Uses Gemini, Claude, ChatGPT, Kimi K, Antigravity/Local LLM, or the built-in Deterministic Director fallback to compile and compose shots, workflows, audio, and timeline edits according to Seedance best practices.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "projectId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Target project ID"
+          },
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "description": "User directing request or chat prompt"
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "gemini",
+              "claude",
+              "openai",
+              "kimi",
+              "antigravity",
+              "deterministic"
+            ],
+            "description": "Preferred LLM provider"
+          },
+          "applyPatches": {
+            "type": "boolean",
+            "description": "When true, immediately apply proposed patches; otherwise propose diff for review"
+          }
+        },
+        "required": [
+          "projectId",
+          "message"
+        ]
+      },
+      "strict": false
+    }
+  }
+]

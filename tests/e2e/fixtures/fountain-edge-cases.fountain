@@ -1,0 +1,69 @@
+Title: NEON RAINFALL
+Credit: Written by
+Author:
+    Kenji Sato
+    Maya Lin
+Draft date: 2026-12-02
+
+# ACT I
+
+= A rain-drenched Tokyo rooftop standoff testing every Fountain syntax rule, 180-degree continuity, dual dialogue, and Japanese speech.
+
+> TOKYO — 2049 <
+
+EXT. SHINJUKU ROOFTOP - NIGHT #12A#
+
+...where the rain never stops. Neon kanji reflect off black slate tiles in *electric* **crimson** and _cyan_ streaks, ***blinding*** against the mist. Starlight flickers like \*broken glass\*.
+
+An unclosed *italic marker appears here without closing before the blank line.
+
+!EXPLOSION ROCKS THE CORRIDOR
+Shards of neon glass scatter across the wet concrete ledge.
+
+[[Director Note: Keep lens at 85mm; maintain strict 180-degree axis with McClane frame-left and Kenji frame-right.]]
+
+@McCLANE
+(soaked, breathing hard)
+Drop the drive, Kenji.
+  
+We don't walk off this roof unless you unlock the vault.
+
+KENJI
+(steady, in Japanese)
+こんにちは、まだ間に合うか？
+
+/* BONEYARD START — MUST BE STRIPPED WITHOUT CREATING SCENE 99
+INT. DELETED SUBWAY CAR - DAY #99#
+
+PHANTOM CHARACTER
+This entire multi-scene boneyard block must never appear in the parsed AST or scene count.
+BONEYARD END */
+
+@McCLANE
+You promised nobody else would get hurt!
+
+KENJI ^
+(overlapping, urgent)
+Move left! The drone is locking on!
+
+A distant street busker's radio drifts up through the rain.
+
+~Neon tears fall down the glass
+~Every shadow holds the past
+
+===
+
+.SNIPER SCOPE POV #12B#
+
+Crosshairs drift from McClane's rain-slicked shoulder across the wet parapet toward Kenji's outstretched hand.
+
+> SMASH CUT TO:
+
+INT. CONTROL VAN - NIGHT #13#
+
+Monitors glow emerald in the cramped van.
+
+OPERATOR (O.S.)
+Target acquired. Standing by on your mark.
+
+CUT TO:

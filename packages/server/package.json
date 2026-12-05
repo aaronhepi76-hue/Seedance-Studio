@@ -1,0 +1,44 @@
+{
+  "name": "@seedance/server",
+  "version": "0.1.0",
+  "description": "Fastify v5 REST/SSE/OpenAPI 3.1 server, SQLite persistence, HTTP Range asset streaming, Multi-Provider LLM Director Chat Composer, Mobile Bridge, and mounted Stateless Streamable HTTP MCP server for Seedance Director Studio.",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "bin": {
+    "seedance-studio-server": "./dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./cli": {
+      "types": "./dist/cli.d.ts",
+      "import": "./dist/cli.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node -e \"import('node:fs').then(fs => fs.chmodSync('dist/cli.js', 0o755))\"",
+    "typecheck": "tsc -p tsconfig.typecheck.json --noEmit",
+    "test": "vitest run",
+    "dev": "tsx watch src/cli.ts",
+    "start": "node dist/cli.js"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.4.3",
+    "@fastify/formbody": "^9.0.2",
+    "@fastify/multipart": "^10.1.9",
+    "@fastify/static": "^11.0.0",
+    "@seedance/core": "workspace:*",
+    "@seedance/mcp": "workspace:*",
+    "@seedance/media": "workspace:*",
+    "fastify": "^5.12.8",
+    "yaml": "^2.9.1",
+    "zod": "^3.25.76"
+  }
+}

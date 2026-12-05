@@ -1,0 +1,12 @@
+description = "Compile a Seedance 2.0 (Shot 1..N) or Seedance 2.5 ([0-4s] + End State) multimodal prompt and run the pre-flight Seedance linter."
+prompt = """
+Using the seedance-director-studio MCP tools, compile and pre-flight validate the requested Seedance shot(s).
+
+User arguments: {{args}}
+
+Follow these steps strictly:
+1. Call `compile_seedance_prompt` with the target `projectId`, `shotId`, `modelProfileId` (`seedance-2.0` or `seedance-2.5`), `audioMode`, and `autoWorkaround: true`.
+2. Immediately call `validate_seedance_shot` on the compiled shot to check Locked vs Unlocked rules, framing-vs-reference mutual exclusion, media size/pixel/duration caps, real-face `asset://` compliance, BGM bleed in DAW mode, and visual negative-prompt boomerang hazards.
+3. Present the compiled prompt with `@Image/@Video/@Audio/@WhiteModel` bindings, `()` Music, `<>` SFX, `{}` Dialogue, and `[]` Subtitles markup, plus the token cost estimate and any auto-fix suggestions.
+4. Do NOT invoke `generate_media` until the shot passes validation with zero blocking errors and the user confirms paid render costs.
+"""

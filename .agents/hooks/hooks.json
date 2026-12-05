@@ -1,0 +1,28 @@
+{
+  "version": "1.0.0",
+  "hooks": {
+    "beforeToolCall": [
+      {
+        "id": "seedance-preflight-reminder",
+        "matcher": "generate_media",
+        "type": "advisory",
+        "message": "Verify validate_seedance_shot passed with zero blocking errors and confirm estimated token cost before submitting external paid media jobs."
+      },
+      {
+        "id": "seedance-daw-bgm-guard",
+        "matcher": "export_daw_project",
+        "type": "advisory",
+        "message": "Ensure dialogue shots were compiled with audioMode='native_dialogue_sfx_no_bgm' or 'silent_for_daw' so Seedance BGM does not bleed into external DAW stems."
+      }
+    ],
+    "afterToolCall": [
+      {
+        "id": "antigravity-native-handoff-dispatcher",
+        "matcher": "generate_media",
+        "when": "result.status == 'awaiting_handoff'",
+        "type": "handoff",
+        "message": "Invoke Antigravity native tool (handoff.toolName) with handoff.arguments, then POST the generated media bytes and jobId to handoff.ingestEndpoint (/api/assets/ingest)."
+      }
+    ]
+  }
+}

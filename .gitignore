@@ -1,0 +1,54 @@
+# Dependencies & Build Outputs
+node_modules/
+dist/
+build/
+.vite/
+.turbo/
+*.tsbuildinfo
+
+# Runtime Data, Databases & Generated Media
+data/
+.seedance-data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+
+# Logs & Test Coverage
+coverage/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-error.log*
+playwright-report/
+test-results/
+tests/e2e/output/
+
+# OS & Editor Noise
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Teamwork Agent Metadata (NEVER delete; keep .agents/skills/ and .agents/mcp_config.json tracked)
+.agents/teamwork/
+
+# Host Home-Directory Dotfiles
+.gemini/
+.android/
+.gradle/
+.cache/
+.config/
+.local/
+.npm/
+.bash_logout
+.bashrc
+.profile
+.gitconfig
+.sudo_as_admin_successful

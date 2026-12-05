@@ -1,0 +1,38 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: com.e2e.invalid-cyclic-dag
+  name: "Invalid Cyclic DAG Workflow (Negative Test)"
+  version: "1.0.0"
+  author: "Seedance E2E Suite"
+  description: "Intentionally contains a 3-node cycle (step_a -> step_b -> step_c -> step_a) to verify compile-time DAG cycle rejection."
+  tags:
+    - negative-test
+    - cyclic
+permissions:
+  - project:read
+inputs:
+  type: object
+  properties:
+    projectId:
+      type: string
+steps:
+  - id: step_a
+    type: builtin_tool
+    tool: get_project_state
+    dependsOn:
+      - step_c
+    with:
+      projectId: "{{inputs.projectId}}"
+  - id: step_b
+    type: builtin_tool
+    tool: list_workflows
+    dependsOn:
+      - step_a
+    with: {}
+  - id: step_c
+    type: builtin_tool
+    tool: list_media_providers
+    dependsOn:
+      - step_b
+    with: {}

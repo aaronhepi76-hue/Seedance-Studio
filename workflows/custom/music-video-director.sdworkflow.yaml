@@ -1,0 +1,212 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: music-video-director
+  name: Music Video Audio-First Director (Seedance 2.5 / 2.0)
+  version: 1.0.0
+  author: Seedance Community Studio
+  description: >-
+    Custom audio-first music video workflow: generates or ingests tempo-locked audio stems,
+    plans beat-synced shot coverage, branches between Seedance 2.0 (native 4K 10-bit <=15s)
+    and Seedance 2.5 (30s audio-reference long takes), compiles prompts with declarative
+    music-video continuity hooks, renders clips, and exports DAW + NLE packages.
+  tags:
+    - custom
+    - music-video
+    - audio-first
+    - seedance-2.5
+    - seedance-2.0
+    - daw
+  builtIn: false
+  compatibleModels:
+    - seedance-2.5
+    - seedance-2.5-flash
+    - seedance-2.0
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+  - llm:invoke
+  - media:generate_audio
+  - media:generate_video
+  - daw:export
+  - nle:export
+  - hooks:prompt_transform
+inputs:
+  type: object
+  properties:
+    bpm:
+      type: number
+      default: 120
+      description: Track tempo in BPM for beat-grid cut alignment and DAW export
+    targetModel:
+      type: string
+      enum:
+        - seedance-2.5
+        - seedance-2.0
+      default: seedance-2.5
+    provider:
+      type: string
+      default: local-deterministic
+    audioProvider:
+      type: string
+      default: local-deterministic
+    needs4kMaster:
+      type: boolean
+      default: false
+    requireApproval:
+      type: boolean
+      default: false
+    dawFormat:
+      type: string
+      enum:
+        - dawproject
+        - stems-zip
+        - rpp
+        - midi
+      default: dawproject
+    trackPrompt:
+      type: string
+      default: Atmospheric synthwave chorus at 120 BPM with crisp kick and warm bass
+skills:
+  - id: music_video_choreographer
+    name: Music Video Beat Choreographer
+    inlineSystemPrompt: >-
+      Choreograph beat-locked performance and narrative cuts at 24fps. Keep active foreground
+      subjects <=2-3 per shot, lock 180-degree stage geography, bind reference track via
+      @Audio 1, and use {} lip-sync markup with explicit language tags for non-EN/ZH vocals.
+    knowledgeRefs:
+      - .agents/skills/seedance-director/references/seedance-best-practices.md
+bestPracticeRules:
+  - "Seedance 2.5 supports audio-only reference (@Audio 1 + text) up to 30s; Seedance 2.0 caps at 15s and supports native 10-bit 4K."
+  - "Cut on bar downbeats at 24fps; avoid combining multiple camera moves (push + orbit + whip pan) in one beat."
+  - "Use native_dialogue_sfx_no_bgm or silent_for_daw when mastering the final track inside an external DAW."
+  - "Always append 'No subtitles, no watermark' unless intentional lyric typography [...] is desired."
+hooks:
+  afterPromptCompile:
+    timeoutMs: 5000
+    operations:
+      - op: append
+        path: compiledPrompt
+        value: " Maintain beat-locked 24fps lip-sync continuity, no watermark."
+steps:
+  - id: load_project
+    name: Load Project & Screenplay State
+    type: builtin_tool
+    tool: get_project_state
+    with:
+      projectId: "{{projectId}}"
+      includeShots: true
+  - id: synth_guide_track
+    name: Generate Tempo-Locked Audio Guide Stem
+    type: media_generate
+    dependsOn:
+      - load_project
+    mediaKind: audio
+    provider: "{{inputs.audioProvider}}"
+    onError: fallback_local
+    params:
+      kind: audio
+      prompt: "{{inputs.trackPrompt}}"
+      durationSec: 8
+  - id: plan_beat_sheet
+    name: Choreograph Beat-Synced Performance Coverage
+    type: llm_step
+    dependsOn:
+      - synth_guide_track
+    skill: music_video_choreographer
+    promptTemplate: >-
+      Align shot cuts and performance beats at {{inputs.bpm}} BPM for project {{projectId}}
+      targeting {{inputs.targetModel}}.
+  - id: route_model_compile
+    name: Branch Seedance 2.0 (4K <=15s) vs Seedance 2.5 (30s Audio-First)
+    type: branch
+    dependsOn:
+      - plan_beat_sheet
+    cases:
+      - when: "{{inputs.needs4kMaster == true || inputs.targetModel == 'seedance-2.0'}}"
+        step:
+          id: compile_20_performance
+          name: Compile Seedance 2.0 4K Performance Shots
+          type: parallel_map
+          items: "{{steps.load_project.output.project.shots}}"
+          maxConcurrency: 4
+          step:
+            id: compile_single_20_mv
+            type: builtin_tool
+            tool: compile_seedance_prompt
+            with:
+              projectId: "{{projectId}}"
+              shotId: "{{item.shotId}}"
+              modelProfileId: seedance-2.0
+              audioMode: silent_for_daw
+    default:
+      id: compile_25_performance
+      name: Compile Seedance 2.5 Time-Coded Performance Shots
+      type: parallel_map
+      items: "{{steps.load_project.output.project.shots}}"
+      maxConcurrency: 4
+      step:
+        id: compile_single_25_mv
+        type: builtin_tool
+        tool: compile_seedance_prompt
+        with:
+          projectId: "{{projectId}}"
+          shotId: "{{item.shotId}}"
+          modelProfileId: seedance-2.5
+          audioMode: native_dialogue_sfx_no_bgm
+  - id: approve_performance_plan
+    name: Director Review of Beat-Synced Prompts
+    type: human_gate
+    dependsOn:
+      - route_model_compile
+    when: "{{inputs.requireApproval == true}}"
+    prompt: "Approve beat-locked prompts at {{inputs.bpm}} BPM before rendering video takes?"
+    uiView: shot_studio
+    required: true
+  - id: render_hero_take
+    name: Render Hero Music Video Take
+    type: media_generate
+    dependsOn:
+      - approve_performance_plan
+    mediaKind: video
+    provider: "{{inputs.provider}}"
+    onError: fallback_local
+    costGuard:
+      requireConfirmationAboveUsd: 15
+      maxBudgetUsd: 100
+    params:
+      kind: video
+      prompt: "Beat-locked music video performance at {{inputs.bpm}} BPM, 24fps, crisp stage key light, no subtitles"
+      durationSec: 6
+      resolution: 720p
+  - id: assemble_timeline
+    name: Auto-Assemble Music Video Timeline
+    type: builtin_tool
+    dependsOn:
+      - render_hero_take
+    tool: edit_timeline
+    with:
+      projectId: "{{projectId}}"
+      operation: auto_assemble_from_shots
+  - id: export_daw_stems
+    name: Export Tempo-Synced DAW Bundle
+    type: daw_export
+    dependsOn:
+      - assemble_timeline
+    format: "{{inputs.dawFormat}}"
+    params:
+      bpm: "{{inputs.bpm}}"
+      includeSpottingSheet: true
+  - id: export_nle_cut
+    name: Export OpenTimelineIO Music Video Cut
+    type: nle_export
+    dependsOn:
+      - assemble_timeline
+    format: otio

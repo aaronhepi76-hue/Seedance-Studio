@@ -1,0 +1,23 @@
+{
+  "name": "seedance-director-studio",
+  "version": "0.1.0",
+  "description": "Remote Stateless Streamable HTTP MCP endpoint for ChatGPT Apps SDK & MCP Connectors exposing all 18 Seedance Director Studio tools, 4 resources, and 3 director prompts.",
+  "mcpServers": {
+    "seedance-director-studio": {
+      "url": "http://127.0.0.1:4173/mcp",
+      "transport": "streamable-http",
+      "auth": {
+        "type": "none"
+      },
+      "capabilities": {
+        "tools": true,
+        "resources": true,
+        "prompts": true
+      }
+    }
+  },
+  "notes": [
+    "For cloud-hosted ChatGPT Remote MCP or Custom GPT Actions, expose the Studio server via a public HTTPS tunnel (e.g., Cloudflare Tunnel, ngrok, or reverse proxy) and set STUDIO_PUBLIC_URL accordingly.",
+    "Never embed OAuth credentials or secrets in this static manifest."
+  ]
+}

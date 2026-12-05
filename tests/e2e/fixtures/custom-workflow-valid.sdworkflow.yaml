@@ -1,0 +1,101 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: com.e2e.music-video-lipsync
+  name: "Music Video Audio-First Lip-Sync (Custom E2E)"
+  version: "1.0.0"
+  author: "Seedance E2E Suite"
+  description: "Audio-first music video pipeline branching between Seedance 2.0 and 2.5, parallel-compiling shots, synthesizing local audio stems, and exporting DAWproject."
+  tags:
+    - music-video
+    - audio-first
+    - custom-plugin
+    - seedance-2.5
+  compatibleModels:
+    - seedance-2.5
+    - seedance-2.0
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+  - media:generate_audio
+  - daw:export
+inputs:
+  type: object
+  required:
+    - projectId
+  properties:
+    projectId:
+      type: string
+    targetModel:
+      type: string
+      default: "seedance-2.5"
+    generateAudioFirst:
+      type: boolean
+      default: true
+skills:
+  - id: music-video-director
+    systemPromptTemplate: "Direct high-rhythm audio-synced Seedance cuts locked to 24fps beat grids."
+    knowledgeRefs:
+      - "seedance-2-5-timecoded"
+steps:
+  - id: inspect_project
+    type: builtin_tool
+    tool: get_project_state
+    with:
+      projectId: "{{inputs.projectId}}"
+  - id: ensure_shots
+    type: builtin_tool
+    dependsOn:
+      - inspect_project
+    tool: generate_shot_list
+    with:
+      projectId: "{{inputs.projectId}}"
+      targetModelProfile: "{{inputs.targetModel}}"
+  - id: route_model
+    type: branch
+    dependsOn:
+      - ensure_shots
+    condition: "{{inputs.targetModel == 'seedance-2.5'}}"
+    thenBranch:
+      profile: "seedance-2.5"
+      format: "timecoded"
+    elseBranch:
+      profile: "seedance-2.0"
+      format: "sequential"
+  - id: compile_all_shots
+    type: parallel_map
+    dependsOn:
+      - route_model
+    items: "{{steps.ensure_shots.output.shots}}"
+    step:
+      type: builtin_tool
+      tool: compile_seedance_prompt
+      with:
+        projectId: "{{inputs.projectId}}"
+        shotId: "{{item.shotId}}"
+  - id: synth_audio_track
+    type: media_generate
+    dependsOn:
+      - compile_all_shots
+    when: "{{inputs.generateAudioFirst == true}}"
+    provider: "local-deterministic"
+    params:
+      projectId: "{{inputs.projectId}}"
+      kind: "audio"
+      audioSubtype: "music"
+      durationSec: 4
+      prompt: "120 BPM pulsing synth bassline for lip-sync guide track"
+  - id: export_music_daw
+    type: daw_export
+    dependsOn:
+      - synth_audio_track
+    params:
+      projectId: "{{inputs.projectId}}"
+      format: "dawproject"

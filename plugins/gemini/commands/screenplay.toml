@@ -1,0 +1,12 @@
+description = "Parse a Fountain, Final Draft (.fdx), Markdown, or plain-text screenplay into scenes, cast/location/prop breakdowns, page-eighths, and a Visual Bible."
+prompt = """
+Using the seedance-director-studio MCP tools, parse and break down the provided screenplay input.
+
+User arguments: {{args}}
+
+Follow these steps strictly:
+1. Call `parse_screenplay` with the screenplay content (auto-detecting `.fountain`, `.fdx`, `.md`, or `.txt` unless explicitly specified).
+2. Report the Scene AST count, page-eighths timing estimate (1/8 page ~= 7.5s), extracted Cast, Locations, Props, Wardrobe States, and Sound/Music cues.
+3. Flag any photoreal real-human characters that will require `asset://<id>` enrollment in the ModelArk Asset Library before Seedance generation.
+4. Recommend the next workflow (`visual-bible-architect` or `coverage-shot-planner`).
+"""

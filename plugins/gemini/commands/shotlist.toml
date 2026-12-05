@@ -1,0 +1,12 @@
+description = "Generate a Master-first, 180-degree continuity-locked Seedance 2.0 or 2.5 shot list from the active screenplay project."
+prompt = """
+Using the seedance-director-studio MCP tools, generate a production shot list for the requested project or scene.
+
+User arguments: {{args}}
+
+Follow these steps strictly:
+1. Call `get_project_state` (or `parse_screenplay` first if raw script text was provided in the arguments) to inspect scenes, cast, locations, and Visual Bible anchors.
+2. Call `generate_shot_list` with the requested `targetModel` (default `seedance-2.5`), `pacing` (`tight`, `balanced`, or `long_take`), and `audioMode` (`native_full`, `native_dialogue_sfx_no_bgm`, or `silent_for_daw`).
+3. Verify Master-first coverage (1A, 1B, 1C...), 180-degree axis-of-action eyelines, 30-degree cut variety, <=2-3 foreground subjects per shot, and ~2.3 words/sec dialogue pacing.
+4. Summarize the generated shot list, continuity floorplan, and any warnings clearly for director review before compiling prompts.
+"""

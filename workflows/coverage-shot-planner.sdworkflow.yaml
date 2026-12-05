@@ -1,0 +1,83 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: coverage-shot-planner
+  name: Coverage Shot Planner (180° Floorplan)
+  version: 1.0.0
+  author: Seedance Director Studio
+  description: >-
+    Generates Master-first shot lists (1A, 1B, 1C...) with explicit 180° axis-of-action
+    floorplans, 30° jump-cut safety, and dialogue timing budgets.
+  tags:
+    - shots
+    - coverage
+    - continuity
+    - 180-rule
+  builtIn: true
+  compatibleModels:
+    - seedance-2.0
+    - seedance-2.5
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+inputs:
+  type: object
+  properties:
+    targetModel:
+      type: string
+      default: seedance-2.5
+    pacing:
+      type: string
+      enum:
+        - tight
+        - balanced
+        - long_take
+      default: balanced
+    audioMode:
+      type: string
+      enum:
+        - native_full
+        - native_dialogue_sfx_no_bgm
+        - silent_for_daw
+      default: native_full
+skills: []
+bestPracticeRules:
+  - "Always plan Master-first coverage (1A Master -> 1B/1C Singles, OTS, Inserts) so spatial geography is locked before tighter shots."
+  - "Enforce the 180-degree axis-of-action floorplan (consistent screen-left/screen-right positions and eyelines) and >=30-degree cut variety between adjacent setups."
+  - "Limit active foreground subjects to <=2-3 per shot and budget spoken dialogue at ~2.3 words/sec (~140 wpm)."
+  - "Set audioMode to native_dialogue_sfx_no_bgm or silent_for_daw whenever final music scoring will happen in an external DAW."
+steps:
+  - id: load_project
+    name: Load Project State
+    type: builtin_tool
+    tool: get_project_state
+    with:
+      projectId: "{{projectId}}"
+  - id: plan_coverage
+    name: Generate Master-First Coverage Shots
+    type: builtin_tool
+    dependsOn:
+      - load_project
+    tool: generate_shot_list
+    with:
+      projectId: "{{projectId}}"
+      targetModel: "{{inputs.targetModel}}"
+      pacing: "{{inputs.pacing}}"
+      audioMode: "{{inputs.audioMode}}"
+  - id: audit_floorplan
+    name: Validate Shots & Continuity Floorplan
+    type: builtin_tool
+    dependsOn:
+      - plan_coverage
+    tool: validate_seedance_shot
+    with:
+      projectId: "{{projectId}}"
+      shotId: "{{steps.plan_coverage.output.shots[0].shotId}}"
+      modelProfileId: "{{inputs.targetModel}}"

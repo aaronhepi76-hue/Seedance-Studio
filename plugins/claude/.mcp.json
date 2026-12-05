@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "seedance-director-studio": {
+      "command": "node",
+      "args": [
+        "packages/mcp/dist/cli.js"
+      ],
+      "env": {
+        "STUDIO_API_URL": "${user_config.STUDIO_API_URL:-http://127.0.0.1:4173}"
+      }
+    },
+    "seedance-director-studio-remote": {
+      "type": "http",
+      "url": "http://127.0.0.1:4173/mcp",
+      "disabled": true
+    }
+  }
+}

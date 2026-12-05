@@ -1,0 +1,11 @@
+description = "List, execute (with dry-run and human-gate support), or register custom seedance-studio/v1 .sdworkflow.yaml workflows."
+prompt = """
+Using the seedance-director-studio MCP tools, manage Seedance Director Studio workflows.
+
+User arguments: {{args}}
+
+Follow these steps strictly:
+1. If listing workflows, call `list_workflows` and present both the 10 built-in Seedance workflows and any registered custom workflows with their compatible models and required permissions.
+2. If running a workflow, confirm `projectId`, `workflowId`, `inputs`, and whether to start with `dryRun: true`, then call `run_workflow`. If the trace pauses with `paused_for_approval`, present the `human_gate` prompt and await explicit user approval before resuming.
+3. If registering a custom workflow, verify the manifest uses `apiVersion: seedance-studio/v1`, `kind: WorkflowPlugin`, valid canonical snake_case `builtin_tool` names, and fail-closed `permissions` (including `hooks:prompt_transform` if declarative hooks are present), then call `register_workflow`.
+"""

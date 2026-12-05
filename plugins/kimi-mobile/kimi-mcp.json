@@ -1,0 +1,52 @@
+{
+  "name": "seedance-director-studio",
+  "version": "0.1.0",
+  "description": "Kimi K (Mobile + Kimi Code / Moonshot API) plugin pack for Seedance Director Studio supporting Streamable HTTP MCP, local stdio MCP, Moonshot global (.ai) & China (.cn) endpoints, and mobile PWA pairing.",
+  "moonshot": {
+    "endpoints": {
+      "intl": "https://api.moonshot.ai/v1",
+      "cn": "https://api.moonshot.cn/v1"
+    },
+    "recommendedModels": [
+      "kimi-k2",
+      "kimi-k2.5",
+      "kimi-k3"
+    ],
+    "toolsFile": "./kimi-tools.json"
+  },
+  "mcpServers": {
+    "seedance-director-studio-remote": {
+      "url": "http://127.0.0.1:4173/mcp",
+      "transport": "streamable-http",
+      "auth": {
+        "type": "none"
+      }
+    },
+    "seedance-director-studio": {
+      "command": "node",
+      "args": [
+        "packages/mcp/dist/cli.js"
+      ],
+      "env": {
+        "STUDIO_API_URL": "http://127.0.0.1:4173"
+      }
+    }
+  },
+  "mobileBridge": {
+    "manifestUrl": "/manifest.webmanifest",
+    "shareIntakeUrl": "/share-intake",
+    "pairUrl": "/api/mobile/bridge/pair",
+    "webhookUrl": "/api/mobile/bridge/webhook",
+    "deepLinkTemplate": "/?import=<base64url>",
+    "webhookActions": [
+      "create_project",
+      "import_screenplay",
+      "parse_screenplay",
+      "append_note",
+      "generate_shots",
+      "run_workflow",
+      "get_state",
+      "chat"
+    ]
+  }
+}

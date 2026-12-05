@@ -1,0 +1,33 @@
+{
+  "name": "seedance-director-studio",
+  "version": "0.1.0",
+  "description": "Screenplay-to-shot-by-shot Seedance 2.0 & 2.5 production studio plugin for Claude Code and Claude Desktop with 18 MCP tools, Visual Bible continuity, NLE editing, pluggable DAW sound mixing, and custom .sdworkflow.yaml workflows.",
+  "author": {
+    "name": "Seedance Director Studio"
+  },
+  "skills": [
+    "./skills"
+  ],
+  "mcpServers": "./.mcp.json",
+  "userConfig": {
+    "STUDIO_API_URL": {
+      "type": "string",
+      "title": "Studio API URL",
+      "description": "Base URL of your running Seedance Director Studio server (leave default for local studio or omit for embedded MCP mode).",
+      "default": "http://127.0.0.1:4173",
+      "sensitive": false
+    },
+    "ARK_API_KEY": {
+      "type": "string",
+      "title": "BytePlus / Volcengine Ark API Key",
+      "description": "Optional API key for Seedance 2.0 & 2.5 video generation on BytePlus/Volcengine ModelArk.",
+      "sensitive": true
+    },
+    "ANTHROPIC_API_KEY": {
+      "type": "string",
+      "title": "Anthropic API Key",
+      "description": "Optional Anthropic API key for server-side Claude Director Chat Composer sessions.",
+      "sensitive": true
+    }
+  }
+}

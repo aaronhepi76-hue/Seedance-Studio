@@ -1,0 +1,89 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: visual-bible-architect
+  name: Visual Bible Architect
+  version: 1.0.0
+  author: Seedance Director Studio
+  description: >-
+    Locks verbatim character, location, and prop visual anchors, enforces real-face asset://
+    compliance, and renders 4-angle turnaround reference sheets.
+  tags:
+    - visual-bible
+    - turnaround
+    - characters
+    - pre-production
+  builtIn: true
+  compatibleModels:
+    - seedance-2.0
+    - seedance-2.5
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+  - llm:invoke
+  - media:generate_image
+inputs:
+  type: object
+  properties:
+    imageProvider:
+      type: string
+      default: local-deterministic
+skills:
+  - id: visual_bible_anchor_writer
+    name: Visual Anchor Writer
+    inlineSystemPrompt: >-
+      Author concise, verbatim visual identity descriptions (age, hair, facial structure, build,
+      signature wardrobe) for consistent Seedance multimodal referencing.
+bestPracticeRules:
+  - "Lock verbatim identity anchors (age, facial structure, hair, build, signature wardrobe, lighting palette) so every shot repeats identical character tokens."
+  - "Keep reference images within ModelArk bounds (<30MB, 300-6000px per side, aspect ratio 0.4-2.5)."
+  - "Photoreal real-human faces MUST be enrolled as asset://<id> URIs in the BytePlus/Volcengine ModelArk Asset Library rather than raw image URLs."
+  - "Generate clean front/profile/back turnaround references on neutral lighting before binding @Image N roles in Seedance shots."
+steps:
+  - id: load_project
+    name: Load Project State
+    type: builtin_tool
+    tool: get_project_state
+    with:
+      projectId: "{{projectId}}"
+  - id: draft_anchors
+    name: Draft Verbatim Visual Anchors
+    type: llm_step
+    dependsOn:
+      - load_project
+    skill: visual_bible_anchor_writer
+    promptTemplate: Refine visual bible anchors for project {{projectId}}.
+  - id: approve_bible
+    name: Approve Visual Bible Board
+    type: human_gate
+    dependsOn:
+      - draft_anchors
+    prompt: >-
+      Approve character descriptions, wardrobe states, and real-face asset:// policies before
+      generating turnarounds.
+    uiView: visual_bible_board
+    required: false
+  - id: render_turnarounds
+    name: Generate 4-Angle Turnaround Sheets
+    type: parallel_map
+    dependsOn:
+      - approve_bible
+    items: "{{steps.load_project.output.project.visualBible.characters}}"
+    maxConcurrency: 3
+    step:
+      id: render_character_turnaround
+      name: Render Character Turnaround
+      type: media_generate
+      mediaKind: image
+      provider: "{{inputs.imageProvider}}"
+      params:
+        kind: image
+        prompt: "{{item.turnaroundPrompts.front}}"
+        aspectRatio: "16:9"

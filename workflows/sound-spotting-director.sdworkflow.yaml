@@ -1,0 +1,77 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: sound-spotting-director
+  name: Sound Spotting & DAW Export Director (24fps / 5-Stem)
+  version: 1.0.0
+  author: Seedance Director Studio
+  description: >-
+    Generates a frame-accurate 24fps SMPTE 5-stem (DX/BG/FOLEY/SFX/MX) spotting sheet,
+    suppresses Seedance BGM for DAW scoring (E20), and exports a .dawproject bundle.
+  tags:
+    - audio
+    - spotting
+    - daw
+    - 5-stem
+    - 24fps
+  builtIn: true
+  compatibleModels:
+    - seedance-2.0
+    - seedance-2.5
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+  - llm:invoke
+  - media:generate_audio
+  - daw:export
+inputs:
+  type: object
+  properties:
+    dawFormat:
+      type: string
+      enum:
+        - dawproject
+        - stems-zip
+        - rpp
+        - midi
+      default: dawproject
+skills:
+  - id: spotting_sheet_director
+    inlineSystemPrompt: >-
+      Coordinate 24fps SMPTE DX/BG/FOLEY/SFX/MX stem routing and ensure (No music) No BGM
+      suppression whenever scoring in an external DAW.
+bestPracticeRules:
+  - "Spot every audio cue on a 24fps SMPTE grid (HH:MM:SS:FF, +/-2-frame sync target) across 5 stems: DX, BG, FOLEY, SFX, and MX (with reel-cue IDs like 1M1)."
+  - "Whenever scoring or mixing music in an external DAW, suppress Seedance BGM via audioMode='native_dialogue_sfx_no_bgm' ((No music) / No BGM) or 'silent_for_daw' (generate_audio: false)."
+  - "Export time-aligned 48kHz 16-bit PCM WAV stems inside .dawproject v1.0, REAPER .rpp, MIDI markers (.mid), or Stems ZIP bundles."
+  - "After mastering in an external DAW, round-trip the master WAV back via /api/projects/:id/daw/import-mixdown or the Watch-Folder bridge."
+steps:
+  - id: load_project
+    name: Load Project
+    type: builtin_tool
+    tool: get_project_state
+    with:
+      projectId: "{{projectId}}"
+      includeShots: true
+  - id: generate_spotting
+    name: Coordinate 5-Stem Spotting Sheet
+    type: llm_step
+    dependsOn:
+      - load_project
+    skill: spotting_sheet_director
+    promptTemplate: Coordinate 5-stem 24fps spotting sheet for project {{projectId}}.
+  - id: export_stems
+    name: Export DAW Project Bundle
+    type: daw_export
+    dependsOn:
+      - generate_spotting
+    format: "{{inputs.dawFormat}}"
+    params:
+      includeSpottingSheet: true

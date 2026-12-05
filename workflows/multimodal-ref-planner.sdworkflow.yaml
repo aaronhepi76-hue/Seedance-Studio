@@ -1,0 +1,74 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: multimodal-ref-planner
+  name: Multimodal Reference Planner (@Image/@Video/@Audio)
+  version: 1.0.0
+  author: Seedance Director Studio
+  description: >-
+    Optimizes multimodal reference slots, resolves framing-vs-reference mutual exclusion (E1),
+    and enforces ModelArk real-face asset:// compliance (F9).
+  tags:
+    - references
+    - omni-r2v
+    - asset-library
+  builtIn: true
+  compatibleModels:
+    - seedance-2.0
+    - seedance-2.5
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+  - llm:invoke
+inputs:
+  type: object
+  properties:
+    providerId:
+      type: string
+      default: byteplus-modelark
+skills:
+  - id: ref_slot_optimizer
+    inlineSystemPrompt: >-
+      Assign explicit @Image/@Video/@Audio roles while preventing first_frame + reference_image
+      collisions and enforcing asset:// URIs for real human faces.
+bestPracticeRules:
+  - "Never mix first_frame/last_frame with reference_image in one Seedance API call; convert to Omni-Reference (@Image 1 as the first frame...) or use a 2-pass flow."
+  - "Respect model reference budgets: Seedance 2.0 <=15 (9 img / 3 vid / 3 aud), Seedance 2.5 Standard <=50 (30 / 10 / 10), Seedance 2.5 Flash <=20 (10 / 5 / 5)."
+  - "Every uploaded asset must be explicitly cited in the prompt (@Image N, @Video N, @Audio N, or @WhiteModel N on 2.5)."
+  - "Enforce ModelArk Asset Library (asset://<id>) URIs for any photoreal real-human face reference."
+steps:
+  - id: load_project
+    name: Load Project
+    type: builtin_tool
+    tool: get_project_state
+    with:
+      projectId: "{{projectId}}"
+      includeShots: true
+  - id: optimize_refs
+    name: Optimize Reference Bindings
+    type: llm_step
+    dependsOn:
+      - load_project
+    skill: ref_slot_optimizer
+    promptTemplate: Optimize multimodal refs for provider {{inputs.providerId}}.
+  - id: validate_refs
+    name: Validate All Shot Reference Slots
+    type: parallel_map
+    dependsOn:
+      - optimize_refs
+    items: "{{steps.load_project.output.project.shots}}"
+    step:
+      id: validate_shot_refs
+      type: builtin_tool
+      tool: validate_seedance_shot
+      with:
+        projectId: "{{projectId}}"
+        shotId: "{{item.shotId}}"
+        providerId: "{{inputs.providerId}}"

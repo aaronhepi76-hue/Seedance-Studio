@@ -1,0 +1,84 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: rough-cut-assembler
+  name: Rough Cut Assembler (NLE Render + OTIO + DAW)
+  version: 1.0.0
+  author: Seedance Director Studio
+  description: >-
+    Auto-assembles approved shot takes onto the multi-track NLE timeline, renders an H.264/AAC
+    MP4 rough cut, and exports OpenTimelineIO (.otio) + DAWproject bundles.
+  tags:
+    - nle
+    - assembly
+    - ffmpeg
+    - otio
+    - daw
+  builtIn: true
+  compatibleModels:
+    - seedance-2.0
+    - seedance-2.5
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+  - nle:export
+  - daw:export
+inputs:
+  type: object
+  properties:
+    resolution:
+      type: string
+      enum:
+        - 480p
+        - 720p
+        - 1080p
+      default: 720p
+skills: []
+bestPracticeRules:
+  - "Preserve source media immutability: all NLE trims, splits, speed ramps, transitions, and overlays remain non-destructive with full undo/redo."
+  - "Render rough cuts at native 24fps H.264/AAC MP4 (verified via ffprobe) matching Seedance's fixed 24fps cadence."
+  - "Export OpenTimelineIO (.otio v0.18.1) alongside .dawproject v1.0 so picture editors (Resolve/Premiere/FCP) and sound mixers (REAPER/Bitwig/Cubase/Studio One/Ableton) stay frame-locked."
+steps:
+  - id: load_timeline
+    name: Load Timeline
+    type: builtin_tool
+    tool: get_timeline
+    with:
+      projectId: "{{projectId}}"
+  - id: assemble_cuts
+    name: Auto-Assemble Approved Takes
+    type: builtin_tool
+    dependsOn:
+      - load_timeline
+    tool: edit_timeline
+    with:
+      projectId: "{{projectId}}"
+      operation: add_clip
+  - id: render_rough_cut
+    name: Render MP4 Rough Cut
+    type: nle_export
+    dependsOn:
+      - assemble_cuts
+    format: mp4
+    params:
+      resolution: "{{inputs.resolution}}"
+      fps: 24
+  - id: export_otio
+    name: Export OpenTimelineIO (.otio)
+    type: nle_export
+    dependsOn:
+      - assemble_cuts
+    format: otio
+  - id: export_daw
+    name: Export DAWproject (.dawproject)
+    type: daw_export
+    dependsOn:
+      - assemble_cuts
+    format: dawproject

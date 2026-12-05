@@ -1,0 +1,71 @@
+apiVersion: seedance-studio/v1
+kind: WorkflowPlugin
+metadata:
+  id: screenplay-breakdown
+  name: Screenplay Breakdown
+  version: 1.0.0
+  author: Seedance Director Studio
+  description: >-
+    Parses Fountain, Final Draft (.fdx), Markdown, or plain-text screenplays into a structured
+    Scene AST, element breakdown, and initial Visual Bible.
+  tags:
+    - screenplay
+    - breakdown
+    - pre-production
+  builtIn: true
+  compatibleModels:
+    - seedance-2.0
+    - seedance-2.5
+  compatibleHosts:
+    - antigravity
+    - gemini
+    - claude
+    - chatgpt
+    - kimi
+    - web-studio
+permissions:
+  - project:read
+  - project:write
+inputs:
+  type: object
+  required:
+    - content
+  properties:
+    content:
+      type: string
+      description: Raw screenplay text or FDX XML
+    format:
+      type: string
+      enum:
+        - auto
+        - fountain
+        - fdx
+        - markdown
+        - plaintext
+    requireReview:
+      type: boolean
+      default: false
+skills: []
+bestPracticeRules:
+  - "Preserve all Fountain forcing markers (., !, @, >, ^, ~) and Final Draft (.fdx) DualDialogue, SceneProperties, ScriptNote, and TagData elements."
+  - "Estimate scene screen time using page-eighths (1/8 page ~= 7.5 seconds) before assigning Seedance 2.0 (4-15s) or Seedance 2.5 (4-30s) shot durations."
+  - "Extract Cast, Locations, Props, Wardrobe States, and Sound/Music cues into the Visual Bible before generating shot coverage."
+  - "Flag any photoreal real-human characters early so their portraits can be enrolled via ModelArk Asset Library (asset://<id>) URIs."
+steps:
+  - id: parse_script
+    name: Parse Screenplay & Extract Elements
+    type: builtin_tool
+    tool: parse_screenplay
+    with:
+      projectId: "{{projectId}}"
+      content: "{{inputs.content}}"
+      format: "{{inputs.format}}"
+  - id: review_breakdown
+    name: Director Breakdown Review
+    type: human_gate
+    dependsOn:
+      - parse_script
+    when: "{{inputs.requireReview == true}}"
+    prompt: Review extracted scenes, cast, locations, props, and page-eighths.
+    uiView: screenplay_editor
+    required: true
